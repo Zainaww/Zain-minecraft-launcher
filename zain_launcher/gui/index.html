@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zain Launcher</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+    <div id="wallpaper"></div>
+    <!-- Шапка вікна -->
+    <header class="window-bar pywebview-drag-region">
+        <div class="window-title">
+            <span class="brand-icon">Z</span>
+            <span>Zain Launcher <small id="app-version">v3.0</small></span>
+        </div>
+        <div class="window-controls">
+            <button onclick="api('minimize_app')" title="Згорнути">−</button>
+            <button class="close-btn" onclick="api('close_app')" title="Закрити">✕</button>
+        </div>
+    </header>
+
+    <div class="shell">
+        <!-- Сайдбар -->
+        <aside class="sidebar">
+            <nav class="nav">
+                <button class="nav-btn active" data-view="library"><span class="nav-icon">🎮</span> Бібліотека</button>
+                <button class="nav-btn" data-view="modrinth"><span class="nav-icon">🧭</span> Modrinth</button>
+                <button class="nav-btn" data-view="skins"><span class="nav-icon">🧍</span> Скіни 3D</button>
+                <button class="nav-btn" data-view="stats"><span class="nav-icon">📊</span> Статистика</button>
+                <button class="nav-btn" data-view="settings"><span class="nav-icon">⚙️</span> Налаштування</button>
+            </nav>
+            <div class="account" id="account-card" title="Змінити акаунт">
+                <div class="avatar"><canvas id="avatar-canvas" width="32" height="32"></canvas></div>
+                <div class="account-info">
+                    <input type="text" id="username" value="Player" maxlength="16" spellcheck="false" placeholder="Нікнейм">
+                    <span class="account-type" id="account-type"><i class="dot-online"></i> Офлайн акаунт</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main">
+            <div class="content" id="content">
+                <!-- БІБЛІОТЕКА -->
+                <section id="view-library" class="view active">
+                    <div class="view-head">
+                        <div>
+                            <h2>Бібліотека</h2>
+                            <p class="muted">Твої екземпляри Minecraft: кожен зі своєю версією, модами й світами</p>
+                        </div>
+                        <div class="head-actions">
+                            <button class="btn primary" id="btn-new-instance">＋ Створити</button>
+                        </div>
+                    </div>
+                    <div class="library-layout">
+                        <div id="instance-grid" class="instance-grid"></div>
+                        <aside class="player-card">
+                            <div class="stage-wrap"><canvas id="home-skin"></canvas></div>
+                            <div class="player-name" id="home-name">Player</div>
+                            <div class="muted small" id="home-skin-name">Скін не вибрано</div>
+                            <div class="home-inst" id="home-inst">
+                                <div class="hi-icon" id="home-inst-icon">🧊</div>
+                                <div class="hi-text"><b id="home-inst-name">—</b><span class="muted small" id="home-inst-ver"></span></div>
+                            </div>
+                            <button class="btn small" data-go="skins">Гардероб скінів →</button>
+                        </aside>
+                    </div>
+                </section>
+
+                <!-- ЕКЗЕМПЛЯР -->
+                <section id="view-instance" class="view"></section>
+
+                <!-- MODRINTH -->
+                <section id="view-modrinth" class="view">
+                    <div class="view-head">
+                        <div>
+                            <h2>Modrinth</h2>
+                            <p class="muted">Моди, збірки, ресурспаки й шейдери — без реклами</p>
+                        </div>
+                        <div class="target-pick">
+                            <label class="muted small">Встановлювати в</label>
+                            <select id="mr-target"></select>
+                        </div>
+                    </div>
+                    <div class="seg" id="mr-types">
+                        <button class="seg-btn active" data-type="mod">🧩 Моди</button>
+                        <button class="seg-btn" data-type="modpack">📦 Збірки</button>
+                        <button class="seg-btn" data-type="resourcepack">🎨 Ресурспаки</button>
+                        <button class="seg-btn" data-type="shader">✨ Шейдери</button>
+                    </div>
+                    <div class="search-row">
+                        <input type="text" id="mr-query" placeholder="Пошук: Sodium, Iris, Create…" spellcheck="false">
+                        <select id="mr-sort">
+                            <option value="relevance">Релевантність</option>
+                            <option value="downloads">Завантаження</option>
+                            <option value="follows">Підписники</option>
+                            <option value="newest">Нові</option>
+                            <option value="updated">Оновлені</option>
+                        </select>
+                        <button class="btn primary" id="mr-go">Шукати</button>
+                    </div>
+                    <div class="chips" id="mr-cats"></div>
+                    <div id="mr-hint" class="hint"></div>
+                    <div id="mr-results" class="mr-results"></div>
+                    <div class="center"><button class="btn" id="mr-more" style="display:none">Показати ще</button></div>
+                </section>
+
+                <!-- СКІНИ -->
+                <section id="view-skins" class="view">
+                    <div class="view-head">
+                        <div>
+                            <h2>Скіни 3D</h2>
+                            <p class="muted">Переглядай скіни у 3D, імпортуй за ніком або з PNG</p>
+                        </div>
+                    </div>
+                    <div class="skins-layout">
+                        <div class="skin-stage card">
+                            <div class="stage-wrap big" id="skin-drop"><canvas id="skin-canvas"></canvas>
+                                <div class="drop-hint">Перетягни PNG сюди</div>
+                            </div>
+                            <div class="stage-caption" id="skin-inst">—</div>
+                            <p class="muted small" style="text-align:center">Крути модель мишею, тягни руки й ноги — відірвані частини повернуться назад. Подвійний клік — скинути камеру.</p>
+                            <div class="stage-controls">
+                                <div class="seg small" id="skin-anim">
+                                    <button class="seg-btn active" data-anim="look">Дивиться на курсор</button>
+                                    <button class="seg-btn" data-anim="idle">Стоїть</button>
+                                    <button class="seg-btn" data-anim="walk">Йде</button>
+                                    <button class="seg-btn" data-anim="run">Біжить</button>
+                                    <button class="seg-btn" data-anim="fly">Летить</button>
+                                    <button class="seg-btn" data-anim="crouch">Присів</button>
+                                </div>
+                                <div class="row gap">
+                                    <label class="check"><input type="checkbox" id="skin-rotate"> Автообертання</label>
+                                    <label class="check"><input type="checkbox" id="skin-cape"> Плащ</label>
+                                    <select id="skin-model" title="Модель рук">
+                                        <option value="auto">Модель: авто</option>
+                                        <option value="default">Класична (Steve)</option>
+                                        <option value="slim">Тонка (Alex)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="skin-side">
+                            <div class="card">
+                                <h4>Додати скін</h4>
+                                <div class="path-row" style="margin-top:10px">
+                                    <select id="skin-source" style="width:auto"><option value="mojang">Mojang</option><option value="ely">Ely.by</option></select>
+                                    <input type="text" id="skin-nick" placeholder="Нік гравця" maxlength="32" spellcheck="false">
+                                    <button class="btn" id="skin-lookup">👁 Подивитись</button>
+                                    <button class="btn primary" id="skin-import-nick">＋ Зберегти</button>
+                                </div>
+                                <div class="row gap" style="margin-top:10px">
+                                    <button class="btn" id="skin-upload">✨ Завантажити PNG…</button>
+                                    <input type="file" id="skin-file" accept="image/png" hidden>
+                                </div>
+                                <p class="muted small" style="margin-top:10px">Скін показується в лаунчері. У грі на офлайн-акаунті власні скіни
+                                    відображаються лише з модом (напр. CustomSkinLoader) або на сервері зі SkinRestorer.</p>
+                            </div>
+                            <div class="card grow">
+                                <h4>Мої скіни</h4>
+                                <div id="skin-grid" class="skin-grid"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- СТАТИСТИКА -->
+                <section id="view-stats" class="view">
+                    <div class="view-head"><div><h2>Статистика</h2><p class="muted">Твій час у грі — тільки локально</p></div>
+                        <div class="row gap"><button class="btn" id="stats-import" title="Додати статистику зі старого лаунчера">⬆ Імпорт</button><button class="btn" id="stats-export">⬇ Експорт</button></div></div>
+                    <div id="stats-body"></div>
+                </section>
+
+                <!-- НАЛАШТУВАННЯ -->
+                <section id="view-settings" class="view">
+                    <div class="view-head">
+                        <div>
+                            <h2>Налаштування</h2>
+                            <p class="muted">Глобальні параметри лаунчера</p>
+                        </div>
+                    </div>
+                    <div class="settings-grid">
+                        <div class="col">
+                        <div class="card">
+                            <h4>Тема оформлення</h4>
+                            <p class="muted small">Вибір зберігається автоматично</p>
+                            <div class="theme-grid" id="theme-grid"></div>
+                        </div>
+                        <div class="card">
+                            <h4>Шпалери</h4>
+                            <p class="muted small">Свої картинки, GIF або відео (MP4/WEBM). Колір інтерфейсу підлаштовується під шпалери.</p>
+                            <div class="wp-grid" id="wp-grid"></div>
+                            <div class="row gap" style="margin-top:12px"><button class="btn primary" id="wp-add">＋ Додати шпалери…</button></div>
+                            <div id="wp-controls" style="display:none">
+                                <div class="field" style="margin-top:14px"><label>Колір інтерфейсу</label>
+                                    <div class="row gap"><input type="color" id="wp-color" class="color-in"><button class="btn small" id="wp-auto">🎯 Взяти з кадру</button></div></div>
+                                <div class="field" style="margin-top:12px"><label>Затемнення</label>
+                                    <div class="range-row" style="margin-top:0"><input type="range" id="wp-dim" min="0" max="90"><span class="badge" id="wp-dim-v"></span></div></div>
+                                <div class="field" style="margin-top:12px"><label>Розмиття</label>
+                                    <div class="range-row" style="margin-top:0"><input type="range" id="wp-blur" min="0" max="20"><span class="badge" id="wp-blur-v"></span></div></div>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="col">
+                        <div class="card">
+                            <h4>Після запуску гри</h4>
+                            <select id="set-after">
+                                <option value="minimize">Згорнути лаунчер (рахує час гри)</option>
+                                <option value="keep">Залишити відкритим</option>
+                                <option value="close">Закрити лаунчер (економить пам'ять)</option>
+                            </select>
+                            <h4 style="margin-top:18px">Пам'ять за замовчуванням</h4>
+                            <div class="range-row">
+                                <input type="range" id="set-ram" min="1" max="16" step="1">
+                                <span class="badge" id="set-ram-val">4 GB</span>
+                            </div>
+                            <h4 style="margin-top:18px">Java</h4>
+                            <p class="muted small">Порожньо — використовується Java, яку лаунчер завантажує сам для кожної версії</p>
+                            <div class="path-row">
+                                <input type="text" id="set-java" placeholder="Шлях до java / javaw (необов'язково)" spellcheck="false">
+                                <button class="btn icon" id="set-java-browse" title="Обрати">📁</button>
+                                <button class="btn icon" id="set-java-detect" title="Знайти в системі">🔍</button>
+                            </div>
+                            <h4 style="margin-top:18px">Додаткові JVM-аргументи</h4>
+                            <input type="text" id="set-jvm" placeholder="-XX:+UseG1GC -XX:MaxGCPauseMillis=50" spellcheck="false">
+                        </div>
+                        <div class="card">
+                            <h4>Резервні копії світів</h4>
+                            <p class="muted small">Після закриття гри лаунчер сам архівує світи, у які ти грав, у папку backups екземпляра.</p>
+                            <label class="check-row"><input type="checkbox" id="set-backup"> Автоматичний бекап після гри</label>
+                            <div class="field" style="margin-top:12px"><label>Скільки копій зберігати для кожного світу</label>
+                                <select id="set-backup-keep"><option>3</option><option>5</option><option>10</option><option>20</option></select></div>
+                        </div>
+                        <div class="card">
+                            <h4>Дані лаунчера</h4>
+                            <p class="muted small" id="set-datadir"></p>
+                            <div class="row gap" style="margin-top:10px">
+                                <button class="btn" id="set-open-data">📁 Відкрити папку</button>
+                            </div>
+                            <p class="muted small" style="margin-top:14px">Zain Launcher не збирає статистику й не показує рекламу. Усі запити йдуть напряму
+                                до Mojang (версії, скіни) та Modrinth (моди).</p>
+                        </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Панель запуску -->
+            <footer class="dock">
+                <div class="dock-progress" id="dock-progress">
+                    <div class="small" id="dock-status"></div>
+                    <div class="bar"><i id="dock-bar"></i></div>
+                </div>
+                <div class="dock-actions">
+                    <span id="status" class="status-badge status-off"><span class="status-dot"></span> Не вибрано</span>
+                    <button class="btn" id="btn-logs">&gt;_ Логи</button>
+                    <button class="btn launch" id="launch-btn">ЗАПУСТИТИ</button>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Консоль -->
+    <div id="log-drawer" class="log-drawer">
+        <div class="log-head">
+            <span>📟 Консоль лаунчера та гри</span>
+            <span class="row gap">
+                <button class="btn small" id="log-copy">Копіювати</button>
+                <button class="btn small" id="log-clear">Очистити</button>
+                <button class="btn small" id="log-close">✕</button>
+            </span>
+        </div>
+        <div id="log-output" class="log-output"></div>
+    </div>
+
+    <div id="modal-root"></div>
+    <div id="toasts"></div>
+    <div id="fx-layer"></div>
+</div>
+
+<script src="vendor/skinview3d.bundle.js"></script>
+<script src="js/util.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/instances.js"></script>
+<script src="js/wallpaper.js"></script>
+<script src="js/account.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/modrinth.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
